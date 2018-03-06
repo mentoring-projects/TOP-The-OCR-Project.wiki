@@ -25,6 +25,8 @@ If we want to specify a single page from the PDF to convert, we can use:
 gs -sDEVICE=pngalpha -sPageList=1 -o file.png -rX file.pdf
 ```
 
+***
+
 ### [ImageMagick](https://www.imagemagick.org/script/index.php)
 
 ImageMagick is a very powerful tool to handle image processing tasks, we can use it to convert images to PDF easily with:
