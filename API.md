@@ -2,7 +2,7 @@
 
 ## POST /menus
 
-Uploads a new menu to the system. This route will check if data was sent correctly, save the menu metadata into a cloudant database and store the document in box, the link to download the document will be stored in the database as well.
+Uploads a new menu to the system. This route will check if data was sent correctly, save the menu metadata into a cloudant database and store the document in google drive, the link to download the document will be stored in the database as well.
 
 **Data Params:**
 ```
