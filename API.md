@@ -79,7 +79,7 @@ Retrieves the menu with the specified id. The file itself won't be retrieved, bu
 
 ## POST /menus/:id/ocr
 
-Generates a new ocr for the menu specified by id
+Generates a new ocr for the menu specified by id, no data body is needed for this request
 
 **Success Response:**
 
