@@ -18,4 +18,146 @@ On the JSON Schema website, I found this npm module: [AJV](https://github.com/ep
 
 Let's try to update this page with basic schema definition steps as we start creating schemas for `TOP`.
 
-Regarding file organization, I think the lib folder is the most appropriate place to put our schemas, maybe creating a `schemas` folder in there?
+Regarding file organization, the lib folder is the most appropriate place to put our schemas, so we created a `schemas` folder in there.
+
+In order to future schemas implementation we import all the schemas in the folder in the index.js
+
+**../schemas/index.js**
+
+```js
+const menuSchema = require('./menu');
+
+module.exports.menu = menuSchema;
+```
+
+An example of a valid 'menu' schema is following:
+
+**../schemas/menu.js**
+
+```js
+module.exports = {
+    "type": "object",
+    "properties": {
+        "_id": {
+            "type": "string"
+        },
+        "_rev": {
+            "type": "string"
+        },
+        "restaurant": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "address": {
+                    "type": "string"
+                },
+                "city": {
+                    "type": "string"
+                }
+            },
+            "required": [ "name", "address", "city" ],
+            "additionalProperties": false
+        },
+        "file": {
+            "type": "string"
+        },
+        "ocr": {
+            "type": "array",
+            "items": [
+                { "type": "string" }
+            ]
+        }
+    },
+    "required": [ "restaurant"],
+    "additionalProperties": false
+};
+
+```
+
+As most of our app routes is going to create, update or get 'menu' objects we decided having a lib to get the json passed in the client and validate it to it's schema passed by the client too.
+
+The JSONValidator.js lib was 'promised' to use then and catch in the client
+
+**api/lib/JSONValidator.js**
+
+```js
+const Ajv = require('ajv');
+const ajv = new Ajv({allErrors: true});
+
+const Schemas = require('./schemas');
+
+function JSON(){
+    this.validSchemas = Object.keys(Schemas);
+}
+
+JSON.prototype.isValid = function(document, schema) {
+    return new Promise((res, rej) => {
+        if (!this.validSchemas.includes(schema)) 
+            return rej(new Error(`Schema must be ${this.validSchemas.join(', ')}.`));
+        let validate = ajv.compile(Schemas[schema]);  
+        let valid = validate(document);
+        if (valid) {
+            console.log('Valid JSON!');
+            return res(document);
+        } else {
+            return rej(new Error(`Invalid: ${ajv.errorsText(validate.errors)}`));
+        }
+    });
+}
+
+module.exports = JSON;
+```
+
+The client object is going to be validate like that:
+
+```js
+const JSON = require('./api/lib/JSONValidator');
+
+const json = new JSON();
+
+
+json.isValid({"restaurant":{ "name":"test", "address":"test", "city":"test"}}, 'menu').then((document)=>{
+    console.log(document)
+})
+    .catch((err) => {
+        console.log(err)
+    })
+/* Valid JSON! 
+    { restaurant: { name: 'test', address: 'test', city: 'test' } 
+*/
+
+
+json.isValid({"restaurant":{ "name":"test", "address":"test"}}, 'menu').then((document)=>{
+    console.log(document)
+})
+    .catch((err) => {
+        console.log(err)
+    })
+/*
+    Error: Invalid: data.restaurant should have required property 'city'   
+*/
+
+
+json.isValid({"restaurant":{ "name":"test", "address":"test", "city":"test"}}, 'men').then((document)=>{
+    console.log(document)
+})
+    .catch((err) => {
+        console.log(err)
+    })
+/*
+    Error: Schema must be menu.
+*/
+
+
+json.isValid({"restaurant":{ "name":1223, "address":"test", "city":"test"}}, 'menu').then((document)=>{
+    console.log(document)
+})
+    .catch((err) => {
+        console.log(err)
+    })
+/*
+    Error: Invalid: data.restaurant.name should be string
+*/
+```
