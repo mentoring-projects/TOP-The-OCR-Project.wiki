@@ -110,7 +110,7 @@ Code explanation is as follows:
 
 ***
 
-Now, the only thing that we have to do is to add our `auth` function in the middleware chain of the routes we want to protect. The full API implementation is then as follows:
+Now, the only thing that we have to do is add our `auth` function in the middleware chain of the routes we want to protect. The full API implementation is then as follows:
 
 _index.js_
 ```js
