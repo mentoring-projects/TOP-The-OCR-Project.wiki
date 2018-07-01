@@ -31,4 +31,4 @@ gs -sDEVICE=pngalpha -sPageList=1 -o file.png -rX file.pdf
 
 ImageMagick is a very powerful tool to handle image processing tasks, we can use it to improve the quality of our images to optimize the OCR processing. To know more about this tool, access the following links:
 - [node-imagemagick](https://www.npmjs.com/package/imagemagick)
-- [ImageMagick](http://www.imagemagick.org/script/index.php)
+- [ImageMagick official documentation](http://www.imagemagick.org/script/index.php)
