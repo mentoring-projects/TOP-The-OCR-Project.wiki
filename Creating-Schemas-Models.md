@@ -35,6 +35,7 @@ An example of a valid 'menu' schema is following:
 **../schemas/menu.js**
 
 ```js
+
 module.exports = {
     "type": "object",
     "properties": {
@@ -70,7 +71,7 @@ module.exports = {
             ]
         }
     },
-    "required": [ "restaurant"],
+    "required": [ "restaurant", "file" ],
     "additionalProperties": false
 };
 
@@ -84,80 +85,58 @@ The JSONValidator.js lib was 'promised' to use then and catch in the client
 
 ```js
 const Ajv = require('ajv');
-const ajv = new Ajv({allErrors: true});
+const ajv = new Ajv({ allErrors: true });
 
 const Schemas = require('./schemas');
+const errorMessages = require('./error-messages');
 
-function JSON(){
+function JSONValidator() {
     this.validSchemas = Object.keys(Schemas);
 }
 
-JSON.prototype.isValid = function(document, schema) {
-    return new Promise((res, rej) => {
-        if (!this.validSchemas.includes(schema)) 
-            return rej(new Error(`Schema must be ${this.validSchemas.join(', ')}.`));
-        let validate = ajv.compile(Schemas[schema]);  
-        let valid = validate(document);
-        if (valid) {
-            console.log('Valid JSON!');
-            return res(document);
-        } else {
-            return rej(new Error(`Invalid: ${ajv.errorsText(validate.errors)}`));
-        }
-    });
+JSONValidator.prototype.isValid = function (doc, schemaName) {
+    if (!this.validSchemas.includes(schemaName))
+        throw new Error(errorMessages.INVALID_SCHEMA_ERROR(this.validSchemas.join(', ')));
+    let validate = ajv.compile(Schemas[schemaName]);
+    if (!validate(doc)) return false;
+    return true;
 }
 
-module.exports = JSON;
+JSONValidator.prototype.getSchema = function (schemaName) {
+    return JSON.stringify(Schemas[schemaName], null, 2);
+}
+
+module.exports = JSONValidator;
 ```
 
 The client object is going to be validate like that:
 
 ```js
-const JSON = require('./api/lib/JSONValidator');
+const JSONValidator = require('./api/lib/JSONValidator');
+const errorMessages = require('./api/lib/error-messages');
 
-const json = new JSON();
+const jsonValidator = new JSONValidator();
 
+let menuEntry = {
+    "restaurant": {
+        "name": "test",
+        "address": "test",
+        "city": "test"
+    },
+    "file": "test",
+    "ocr": []
+}
 
-json.isValid({"restaurant":{ "name":"test", "address":"test", "city":"test"}}, 'menu').then((document)=>{
-    console.log(document)
-})
-    .catch((err) => {
-        console.log(err)
-    })
-/* Valid JSON! 
-    { restaurant: { name: 'test', address: 'test', city: 'test' } 
-*/
+try {
+    if (!jsonValidator.isValid(menuEntry, 'menu')) {
+        console.log(errorMessages.INVALID_SCHEMA_FIELDS_ERROR('menu', jsonValidator.getSchema('menu')));
+    } else {
+        console.log('Everything is fine!');
+    }
+} catch (err) {
+    console.log(err.stack);
+    console.log(errorMessages.INTERNAL_SERVER_ERROR());
+}
 
-
-json.isValid({"restaurant":{ "name":"test", "address":"test"}}, 'menu').then((document)=>{
-    console.log(document)
-})
-    .catch((err) => {
-        console.log(err)
-    })
-/*
-    Error: Invalid: data.restaurant should have required property 'city'   
-*/
-
-
-json.isValid({"restaurant":{ "name":"test", "address":"test", "city":"test"}}, 'men').then((document)=>{
-    console.log(document)
-})
-    .catch((err) => {
-        console.log(err)
-    })
-/*
-    Error: Schema must be menu.
-*/
-
-
-json.isValid({"restaurant":{ "name":1223, "address":"test", "city":"test"}}, 'menu').then((document)=>{
-    console.log(document)
-})
-    .catch((err) => {
-        console.log(err)
-    })
-/*
-    Error: Invalid: data.restaurant.name should be string
-*/
+// Everything is fine!
 ```
